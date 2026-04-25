@@ -1,0 +1,7 @@
+*.pkl
+__pycache__/
+*.pyc
+demo_account.json
+missed_trades_*.json
+sr_levels_*.json
+history_*.json
