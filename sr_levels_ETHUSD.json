@@ -1,0 +1,166 @@
+{
+  "current_price": 2312.74,
+  "nearest_support": [
+    {
+      "price": 2308.8925,
+      "type": "support",
+      "touches": 4,
+      "strength": "strong"
+    },
+    {
+      "price": 2301.925,
+      "type": "support",
+      "touches": 6,
+      "strength": "strong"
+    },
+    {
+      "price": 2294.995,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    }
+  ],
+  "nearest_resistance": [
+    {
+      "price": 2313.8401,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 2320.635,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 2325.142,
+      "type": "resistance",
+      "touches": 5,
+      "strength": "strong"
+    }
+  ],
+  "all_levels": [
+    {
+      "price": 2332.2272,
+      "type": "resistance",
+      "touches": 7,
+      "strength": "strong"
+    },
+    {
+      "price": 2301.925,
+      "type": "support",
+      "touches": 6,
+      "strength": "strong"
+    },
+    {
+      "price": 2325.142,
+      "type": "resistance",
+      "touches": 5,
+      "strength": "strong"
+    },
+    {
+      "price": 2412.1,
+      "type": "resistance",
+      "touches": 4,
+      "strength": "strong"
+    },
+    {
+      "price": 2308.8925,
+      "type": "support",
+      "touches": 4,
+      "strength": "strong"
+    },
+    {
+      "price": 2345.15,
+      "type": "resistance",
+      "touches": 3,
+      "strength": "strong"
+    },
+    {
+      "price": 2339.3833,
+      "type": "resistance",
+      "touches": 3,
+      "strength": "strong"
+    },
+    {
+      "price": 2360.42,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 2349.14,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 2294.995,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 2320.635,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 2286.7251,
+      "type": "support",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 2384.1801,
+      "type": "support",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 2466.02,
+      "type": "resistance",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 2442.9399,
+      "type": "resistance",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 2374.6001,
+      "type": "resistance",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 2424.75,
+      "type": "resistance",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 2401.1599,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 2253.55,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 2264.1001,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    }
+  ],
+  "updated": "2026-04-25T18:50:16.159005"
+}

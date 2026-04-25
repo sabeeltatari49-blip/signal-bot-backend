@@ -1,0 +1,154 @@
+{
+  "current_price": 77329.2891,
+  "nearest_support": [
+    {
+      "price": 77216.8906,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 77131.4727,
+      "type": "support",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 76938.8008,
+      "type": "resistance",
+      "touches": 4,
+      "strength": "strong"
+    }
+  ],
+  "nearest_resistance": [
+    {
+      "price": 77419.3464,
+      "type": "resistance",
+      "touches": 6,
+      "strength": "strong"
+    },
+    {
+      "price": 77662.9967,
+      "type": "resistance",
+      "touches": 7,
+      "strength": "strong"
+    },
+    {
+      "price": 77970.168,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    }
+  ],
+  "all_levels": [
+    {
+      "price": 77662.9967,
+      "type": "resistance",
+      "touches": 7,
+      "strength": "strong"
+    },
+    {
+      "price": 78379.138,
+      "type": "resistance",
+      "touches": 6,
+      "strength": "strong"
+    },
+    {
+      "price": 77419.3464,
+      "type": "resistance",
+      "touches": 6,
+      "strength": "strong"
+    },
+    {
+      "price": 75854.7832,
+      "type": "resistance",
+      "touches": 4,
+      "strength": "strong"
+    },
+    {
+      "price": 75565.1504,
+      "type": "resistance",
+      "touches": 4,
+      "strength": "strong"
+    },
+    {
+      "price": 76938.8008,
+      "type": "resistance",
+      "touches": 4,
+      "strength": "strong"
+    },
+    {
+      "price": 76308.599,
+      "type": "resistance",
+      "touches": 3,
+      "strength": "strong"
+    },
+    {
+      "price": 74776.875,
+      "type": "resistance",
+      "touches": 3,
+      "strength": "strong"
+    },
+    {
+      "price": 76590.2617,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 78659.0195,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 77970.168,
+      "type": "resistance",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 77131.4727,
+      "type": "support",
+      "touches": 2,
+      "strength": "moderate"
+    },
+    {
+      "price": 79502.7812,
+      "type": "resistance",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 75391.4297,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 74942.0,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 73768.0,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 74136.9375,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    },
+    {
+      "price": 77216.8906,
+      "type": "support",
+      "touches": 1,
+      "strength": "weak"
+    }
+  ],
+  "updated": "2026-04-25T18:50:10.398665"
+}
