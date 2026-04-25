@@ -6,3 +6,4 @@ numpy
 scikit-learn
 schedule
 requests
+gunicorn

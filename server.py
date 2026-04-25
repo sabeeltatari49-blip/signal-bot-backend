@@ -157,7 +157,8 @@ def refresh_outcomes():
     n = check_all_open_signals()
     return jsonify({"updated": n, "message": f"Checked and updated {n} signal outcomes"})
 
-if __name__ == "__main__":
+# ─── STARTUP (runs under both gunicorn and direct python) ────────────────────
+def _startup():
     print("=" * 55)
     print("  XAUUSD / XAGUSD / BTCUSD / ETHUSD Signal Bot")
     print("  Demo Account: $1000")
@@ -165,6 +166,10 @@ if __name__ == "__main__":
     initialize()
     job()
     threading.Thread(target=scheduler_thread, daemon=True).start()
-    start_outcome_tracker()   # auto-track signal outcomes
-    print("\nServer running on http://0.0.0.0:5000")
+    start_outcome_tracker()
+    print("\nBackend ready.")
+
+_startup()
+
+if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)
