@@ -21,8 +21,8 @@ ASSETS = {
     "ETHUSD": {"ticker": "ETH-USD","name": "Ethereum", "symbol": "ETH/USD", "pip": 0.1,   "lot_value": 1},
 }
 
-CONFIDENCE_THRESHOLD = 65
-MIN_INDICATOR_VOTES  = 5
+CONFIDENCE_THRESHOLD = 50
+MIN_INDICATOR_VOTES  = 3
 DEMO_BALANCE_FILE    = "demo_account.json"
 FEATURES = [
     "RSI", "MACD", "MACD_signal", "MACD_hist",
@@ -36,7 +36,7 @@ FEATURES = [
 
 def load_demo():
     if os.path.exists(DEMO_BALANCE_FILE):
-        with open(DEMO_BALANCE_FILE, "r") as f:
+        with open(DEMO_BALANCE_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     # Default demo account
     default = {
@@ -435,22 +435,32 @@ def generate_signal(model, scaler, df, asset):
     reason    = []
     instructions = []
 
-    # Primary ML signal
+    # Primary signal: ML confidence >= 50% AND enough indicator votes
     ml_buy  = ml_pred == 1  and buy_v  >= MIN_INDICATOR_VOTES and ml_conf >= CONFIDENCE_THRESHOLD
     ml_sell = ml_pred == -1 and sell_v >= MIN_INDICATOR_VOTES and ml_conf >= CONFIDENCE_THRESHOLD
 
-    # Pattern confirmation boosts confidence
+    # VSISA signal (from skills doc — primary driver)
+    vsisa     = pattern.get("vsisa", {})
+    vsisa_score = vsisa.get("score", 0)
+    vsisa_dir   = "BUY" if vsisa_score >= 2 else "SELL" if vsisa_score <= -2 else "WAIT"
+
     if ml_buy and pat_dir in ("BUY", "WAIT"):
         direction = "BUY"
         reason = [f"ML: BUY ({ml_conf}%)", f"{buy_v}/{total} indicators agree"]
     elif ml_sell and pat_dir in ("SELL", "WAIT"):
         direction = "SELL"
         reason = [f"ML: SELL ({ml_conf}%)", f"{sell_v}/{total} indicators agree"]
-    # Pattern-only signal (breakout or strong pattern score even if ML is weak)
-    elif pat_dir == "BUY"  and pat_score >= 4 and ml_conf >= 50:
+    # VSISA standalone — if structure is clear, take the trade
+    elif vsisa_dir == "BUY" and pat_dir in ("BUY", "WAIT"):
+        direction = "BUY"
+        reason = [f"VSISA BUY (score:{vsisa_score})", vsisa.get("structure", "")]
+    elif vsisa_dir == "SELL" and pat_dir in ("SELL", "WAIT"):
+        direction = "SELL"
+        reason = [f"VSISA SELL (score:{vsisa_score})", vsisa.get("structure", "")]
+    elif pat_dir == "BUY"  and pat_score >= 2 and ml_conf >= 50:
         direction = "BUY"
         reason = [f"Pattern BUY (score:{pat_score})", f"ML: {ml_conf}% supporting"]
-    elif pat_dir == "SELL" and pat_score <= -4 and ml_conf >= 50:
+    elif pat_dir == "SELL" and pat_score <= -2 and ml_conf >= 50:
         direction = "SELL"
         reason = [f"Pattern SELL (score:{pat_score})", f"ML: {ml_conf}% supporting"]
     else:
@@ -546,7 +556,7 @@ def generate_signal(model, scaler, df, asset):
 def load_history(asset):
     path = _history_path(asset)
     if os.path.exists(path):
-        with open(path, "r") as f: return json.load(f)
+        with open(path, "r", encoding="utf-8") as f: return json.load(f)
     return {"signals": []}
 
 def load_all_history():
@@ -561,8 +571,8 @@ def save_signal(signal):
     if signal["direction"] == "WAIT": return
     history = load_history(signal["asset"])
     history["signals"].append(signal)
-    with open(_history_path(signal["asset"]), "w") as f:
-        json.dump(history, f, indent=2)
+    with open(_history_path(signal["asset"]), "w", encoding="utf-8") as f:
+        json.dump(history, f, indent=2, ensure_ascii=False)
 
 def get_stats(asset=None):
     signals = load_history(asset)["signals"] if asset else load_all_history()["signals"]
@@ -642,8 +652,14 @@ def run_signal(asset):
 
     if signal["direction"] != "WAIT":
         save_signal(signal)
-        open_demo_trade(signal)
-        print(f"[{asset}] {signal['direction']} @ {signal['entry']} TP:{signal['tp']} SL:{signal['sl']} Conf:{signal['ml_confidence']}%")
+        # Only open if no existing open trade for this asset
+        demo = load_demo()
+        already_open = any(t["asset"] == asset and t["status"] == "OPEN" for t in demo["open_trades"])
+        if not already_open:
+            open_demo_trade(signal)
+            print(f"[{asset}] {signal['direction']} @ {signal['entry']} TP:{signal['tp']} SL:{signal['sl']} Conf:{signal['ml_confidence']}%")
+        else:
+            print(f"[{asset}] Signal {signal['direction']} but trade already open, skipping.")
     else:
         print(f"[{asset}] No signal. {signal['reason'][0]}")
 

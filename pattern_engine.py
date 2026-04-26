@@ -485,14 +485,11 @@ def analyze_volume(df):
 
 
 # ─── VOLUME SPREAD IMBALANCE SHIFT ANALYSIS (VSISA) ─────────────────────────
-# Based on VSA principles: volume + spread + reaction confirms buying/selling
+# Based on SKILLS.docx — VSISA rules (Urdu + English)
+# Core rule: Big volume = ambiguous (50/50). REACTION candle confirms direction.
+# Strength on downbars. Weakness on upbars.
 
 def analyze_vsisa(df):
-    """
-    Volume Spread Imbalance Shift Analysis (VSISA)
-    Detects aggressive buying/selling, imbalance shifts, and 2/3-bar setups.
-    Returns signal direction, structure type, and confidence score.
-    """
     if len(df) < 10:
         return {"direction": "WAIT", "score": 0, "structure": None, "reasons": []}
 
@@ -503,146 +500,144 @@ def analyze_vsisa(df):
     v = df["Volume"].values
 
     avg_vol = float(np.mean(v[-20:]))
-    reasons = []
-    score   = 0
+    reasons  = []
+    score    = 0
     structure = None
 
-    def spread(i):     return float(h[i] - l[i])
-    def body(i):       return float(abs(c[i] - o[i]))
-    def is_bull(i):    return c[i] > o[i]
-    def is_bear(i):    return c[i] < o[i]
-    def big_vol(i):    return v[i] > avg_vol * 1.5
-    def low_vol(i):    return v[i] < avg_vol * 0.7
-    def upper_wick(i): return float(h[i] - max(c[i], o[i]))
-    def lower_wick(i): return float(min(c[i], o[i]) - l[i])
+    def spread(i):         return float(h[i] - l[i])
+    def body(i):           return float(abs(c[i] - o[i]))
+    def is_bull(i):        return c[i] > o[i]
+    def is_bear(i):        return c[i] < o[i]
+    def big_vol(i):        return v[i] > avg_vol * 1.5
+    def low_vol(i):        return v[i] < avg_vol * 0.7
+    def upper_wick(i):     return float(h[i] - max(c[i], o[i]))
+    def lower_wick(i):     return float(min(c[i], o[i]) - l[i])
     def has_upper_wick(i): return upper_wick(i) > body(i) * 0.5
     def has_lower_wick(i): return lower_wick(i) > body(i) * 0.5
+    def small_body(i):     return body(i) < spread(i) * 0.35 if spread(i) > 0 else False
 
-    # ── 2-Bar Setup ──────────────────────────────────────────────────────────
-    # Normal volume move → sudden high volume bar = aggressive entry
-    # Bearish 2-bar: normal bull candle → big volume bear candle (aggressive selling)
+    # ── 2-Bar Setup (Skills pg 5-9) ──────────────────────────────────────────
+    # Normal vol move → sudden big vol opposite candle = aggressive entry
+    # BEARISH: normal bull → big vol bear (no upper wick = clean aggressive selling)
     if is_bull(-2) and not big_vol(-2) and is_bear(-1) and big_vol(-1):
-        if not has_upper_wick(-1):  # no upper wick = clean aggressive selling
+        if not has_upper_wick(-1):
             score -= 3
-            structure = "2-Bar Bearish Setup"
-            reasons.append("📉 2-Bar Setup: Normal bull → Big vol bear = Aggressive SELLING")
-        else:  # upper wick = wait for confirmation
+            structure = "2-Bar Bearish"
+            reasons.append("📉 2-Bar Bearish: Normal bull → Big vol bear (no wick) = Aggressive SELLING — Enter now")
+        else:
+            # Upper wick = supply but wait for reaction confirmation
             score -= 1
-            structure = "2-Bar Bearish (wait confirm)"
-            reasons.append("⚠️ 2-Bar Bearish: Upper wick present — wait for reaction")
+            structure = "2-Bar Bearish (await reaction)"
+            reasons.append("⚠️ 2-Bar Bearish: Upper wick on bear — wait for low vol reaction to confirm")
 
-    # Bullish 2-bar: normal bear candle → big volume bull candle (aggressive buying)
+    # BULLISH: normal bear → big vol bull (no lower wick = clean aggressive buying)
     elif is_bear(-2) and not big_vol(-2) and is_bull(-1) and big_vol(-1):
-        if not has_lower_wick(-1):  # no lower wick = clean aggressive buying
+        if not has_lower_wick(-1):
             score += 3
-            structure = "2-Bar Bullish Setup"
-            reasons.append("📈 2-Bar Setup: Normal bear → Big vol bull = Aggressive BUYING")
+            structure = "2-Bar Bullish"
+            reasons.append("📈 2-Bar Bullish: Normal bear → Big vol bull (no wick) = Aggressive BUYING — Enter now")
         else:
             score += 1
-            structure = "2-Bar Bullish (wait confirm)"
-            reasons.append("⚠️ 2-Bar Bullish: Lower wick present — wait for reaction")
+            structure = "2-Bar Bullish (await reaction)"
+            reasons.append("⚠️ 2-Bar Bullish: Lower wick on bull — wait for low vol reaction to confirm")
 
-    # ── 3-Bar Setup ──────────────────────────────────────────────────────────
-    # 3 high volume bars with pressure → low volume reaction confirms direction
+    # ── 3-Bar Setup (Skills pg 4) ─────────────────────────────────────────────
+    # 3 big vol bars → low vol reaction opposite = confirmed direction
     if len(df) >= 5:
-        # Bearish 3-bar: 3 big vol bars going up → low vol bearish reaction
-        three_big_vol_up = all(big_vol(i) and is_bull(i) for i in [-4, -3, -2])
-        if three_big_vol_up and is_bear(-1) and low_vol(-1):
+        # BEARISH 3-bar: 3 big vol bulls → low vol bear reaction
+        if all(big_vol(i) and is_bull(i) for i in [-4, -3, -2]) and is_bear(-1) and low_vol(-1):
             score -= 3
-            structure = "3-Bar Bearish Setup"
-            reasons.append("📉 3-Bar Setup: 3 big vol bulls → low vol bear reaction = SELLING confirmed")
+            structure = "3-Bar Bearish"
+            reasons.append("📉 3-Bar Bearish: 3 big vol bulls → low vol bear = SELLING confirmed")
 
-        # Bullish 3-bar: 3 big vol bars going down → low vol bullish reaction
-        three_big_vol_dn = all(big_vol(i) and is_bear(i) for i in [-4, -3, -2])
-        if three_big_vol_dn and is_bull(-1) and low_vol(-1):
+        # BULLISH 3-bar: 3 big vol bears → low vol bull reaction
+        elif all(big_vol(i) and is_bear(i) for i in [-4, -3, -2]) and is_bull(-1) and low_vol(-1):
             score += 3
-            structure = "3-Bar Bullish Setup"
-            reasons.append("📈 3-Bar Setup: 3 big vol bears → low vol bull reaction = BUYING confirmed")
+            structure = "3-Bar Bullish"
+            reasons.append("📈 3-Bar Bullish: 3 big vol bears → low vol bull = BUYING confirmed")
 
-    # ── Imbalance Shift Detection ─────────────────────────────────────────────
-    # Shift from aggressive selling to buying (Structure 1)
+    # ── Structure 1 & 9: Imbalance Shift (Skills pg 11) ──────────────────────
+    # Big vol DOWN → low vol UP = sellers gone, buyers taking over (BUY)
     if big_vol(-2) and is_bear(-2) and is_bull(-1) and low_vol(-1):
-        score += 2
-        structure = structure or "Imbalance Shift: Sell→Buy"
-        reasons.append("🔄 Imbalance Shift: Big vol DOWN → Low vol UP = Buyers taking over")
+        score += 3
+        structure = structure or "Structure 1/9: Imbalance Shift Sell→Buy"
+        reasons.append("🔄 Imbalance Shift: Big vol DOWN → Low vol UP = Buyers taking over (BUY)")
 
-    # Shift from aggressive buying to selling (Structure 1 bearish)
-    if big_vol(-2) and is_bull(-2) and is_bear(-1) and low_vol(-1):
-        score -= 2
-        structure = structure or "Imbalance Shift: Buy→Sell"
-        reasons.append("🔄 Imbalance Shift: Big vol UP → Low vol DOWN = Sellers taking over")
+    # Big vol UP → low vol DOWN = buyers gone, sellers taking over (SELL)
+    elif big_vol(-2) and is_bull(-2) and is_bear(-1) and low_vol(-1):
+        score -= 3
+        structure = structure or "Structure 1/9: Imbalance Shift Buy→Sell"
+        reasons.append("🔄 Imbalance Shift: Big vol UP → Low vol DOWN = Sellers taking over (SELL)")
 
-    # ── Structure 2: Buying at bottom with long lower wick ───────────────────
-    # Big vol down candle with long lower wick = buyers absorbed sellers
-    if big_vol(-1) and is_bear(-1) and has_lower_wick(-1) and lower_wick(-1) > spread(-1) * 0.4:
+    # ── Structure 2: Buying at bottom — long lower wick (Skills pg 12) ────────
+    # Big vol bear candle with long lower wick = buyers absorbed sellers
+    if big_vol(-1) and is_bear(-1) and lower_wick(-1) > spread(-1) * 0.4:
         score += 2
         structure = structure or "Structure 2: Buying at Bottom"
-        reasons.append("📈 Structure 2: Big vol bear with long lower wick = Buyers absorbed sellers")
+        reasons.append("📈 Structure 2: Big vol bear + long lower wick = Buyers absorbed sellers")
 
-    # ── Structure 3: Backholding (candle didn't fully form = buyers blocked) ──
-    # Last big vol bear candle is small body = buyers blocked sellers
-    if big_vol(-1) and is_bear(-1) and body(-1) < spread(-1) * 0.3:
+    # ── Structure 3: Backholding (Skills pg 13) ───────────────────────────────
+    # Big vol bear candle with small body = buyers blocked sellers (backholding)
+    # Then low vol bullish reaction = confirmed buying
+    if big_vol(-2) and is_bear(-2) and small_body(-2) and is_bull(-1) and low_vol(-1):
+        score += 3
+        structure = structure or "Structure 3: Backholding → BUY"
+        reasons.append("🛡️ Structure 3: Backholding (big vol small bear) → low vol bull = BUY confirmed")
+    elif big_vol(-1) and is_bear(-1) and small_body(-1):
         score += 1
-        structure = structure or "Structure 3: Backholding"
-        reasons.append("🛡️ Structure 3: Big vol small bear body = Buyers blocking sellers (backholding)")
+        structure = structure or "Structure 3: Backholding (await reaction)"
+        reasons.append("🛡️ Structure 3: Backholding detected — wait for low vol bullish reaction")
 
-    # ── Structure 5: Low vol range after imbalance = shift confirmed ──────────
-    # Market ranging on low volume after big move = imbalance shift
-    recent_vols = v[-5:]
-    if all(vol < avg_vol * 0.6 for vol in recent_vols):
-        last_move_up = c[-5] < c[-1]
-        if last_move_up:
-            score -= 1
-            reasons.append("⚠️ Structure 5: Low vol range after up move = Selling imbalance building")
-        else:
-            score += 1
-            reasons.append("⚠️ Structure 5: Low vol range after down move = Buying imbalance building")
+    # ── Structure 5: Low vol range after move = imbalance shift (Skills pg 14) ─
+    # Market up on low vol → bearish reaction on low vol = shift to selling
+    if all(v[i] < avg_vol * 0.65 for i in [-5, -4, -3, -2, -1]):
+        if c[-5] < c[-1]:  # moved up on low vol
+            score -= 2
+            structure = structure or "Structure 5: Low vol up = Sell imbalance"
+            reasons.append("⚠️ Structure 5: Market up on low vol = Selling imbalance building (SELL)")
+        else:              # moved down on low vol
+            score += 2
+            structure = structure or "Structure 5: Low vol down = Buy imbalance"
+            reasons.append("⚠️ Structure 5: Market down on low vol = Buying imbalance building (BUY)")
 
-    # ── Structure 7: High vol resistance break = supply hit ──────────────────
-    # Price breaks resistance on high volume = supply hit, expect reversal
+    # ── Structure 7: High vol resistance break = supply hit (Skills pg 16) ────
+    # Resistance break on HIGH vol + upper wick = supply hit, expect reversal
     if big_vol(-1) and is_bull(-1) and has_upper_wick(-1):
         score -= 2
         structure = structure or "Structure 7: Supply at Resistance"
-        reasons.append("🔴 Structure 7: High vol bull with upper wick = Supply hit at resistance")
+        reasons.append("🔴 Structure 7: High vol bull + upper wick = Supply hit at resistance (SELL)")
 
-    # ── Structure 8: Fresh supply after new high ──────────────────────────────
-    # New high on big vol → low vol bearish reaction = sell entry
-    if len(df) >= 3:
-        new_high = h[-1] > max(h[-20:-1])
-        if new_high and big_vol(-1) and is_bear(-1):
+    # ── Structure 8: Fresh supply at new high (Skills pg 17) ─────────────────
+    # New high on big vol → low vol bearish reaction = fresh supply, sell entry
+    if len(df) >= 20:
+        new_high = h[-2] > max(h[-22:-2])
+        if new_high and big_vol(-2) and is_bear(-1) and low_vol(-1):
             score -= 3
             structure = "Structure 8: Fresh Supply at New High"
-            reasons.append("🔴 Structure 8: New high + big vol bear = Fresh supply, SELL entry")
+            reasons.append("🔴 Structure 8: New high + big vol → low vol bear = Fresh supply (SELL)")
 
-    # ── Structure 9: Bull sign — big vol down → low vol up ───────────────────
-    if big_vol(-2) and is_bear(-2) and is_bull(-1) and low_vol(-1):
-        score += 2
-        structure = structure or "Structure 9: Bull Sign"
-        reasons.append("🐂 Structure 9: Big vol down → Low vol up = Bull sign confirmed")
-
-    # ── Big volume on upbar with reaction check ───────────────────────────────
-    # Big vol upbar: 50/50 buying or supply — next candle tells the truth
-    if big_vol(-2) and is_bull(-2) and is_bear(-1):
-        if big_vol(-1):
-            score -= 2
-            reasons.append("📊 Big vol up → Big vol down = Supply confirmed on upbar")
-        elif low_vol(-1):
-            score += 1
-            reasons.append("📊 Big vol up → Low vol down = No supply, buying confirmed")
-
-    # ── Big volume on downbar with reaction check ─────────────────────────────
-    if big_vol(-2) and is_bear(-2) and is_bull(-1):
-        if big_vol(-1):
-            score += 2
-            reasons.append("📊 Big vol down → Big vol up = Demand confirmed on downbar")
-        elif low_vol(-1):
+    # ── Aggressive selling confirmation (Skills pg 9) ─────────────────────────
+    # Bullish candle big vol + next bar big vol engulfs it = aggressive selling
+    if big_vol(-2) and is_bull(-2) and big_vol(-1) and is_bear(-1):
+        if c[-1] < o[-2]:  # engulfed
+            score -= 3
+            structure = structure or "Aggressive Selling: Engulf"
+            reasons.append("📉 Aggressive Selling: Big vol bull engulfed by big vol bear = SELL now")
+        else:
             score -= 1
-            reasons.append("📊 Big vol down → Low vol up = No demand, selling confirmed")
+            reasons.append("📉 Big vol up → Big vol down = Supply pressure building")
 
-    # Final direction
-    if score >= 3:    direction = "BUY"
-    elif score <= -3: direction = "SELL"
-    else:             direction = "WAIT"
+    # ── Aggressive buying confirmation ────────────────────────────────────────
+    if big_vol(-2) and is_bear(-2) and big_vol(-1) and is_bull(-1):
+        if c[-1] > o[-2]:  # engulfed
+            score += 3
+            structure = structure or "Aggressive Buying: Engulf"
+            reasons.append("📈 Aggressive Buying: Big vol bear engulfed by big vol bull = BUY now")
+        else:
+            score += 1
+            reasons.append("📈 Big vol down → Big vol up = Demand pressure building")
+
+    direction = "BUY" if score >= 2 else "SELL" if score <= -2 else "WAIT"
 
     return {
         "direction": direction,
@@ -650,7 +645,6 @@ def analyze_vsisa(df):
         "structure": structure,
         "reasons":   reasons
     }
-
 
     """Detect volume patterns — accumulation, distribution, climax."""
     vol   = df["Volume"].values
